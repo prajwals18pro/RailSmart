@@ -1,0 +1,177 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RailSmart | Passenger Dashboard</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.dashboard {
+    padding: 35px 6%;
+}
+.welcome {
+    background: linear-gradient(120deg,#155eef,#10234d);
+    color: white;
+    padding: 35px;
+    border-radius: 18px;
+    margin-bottom: 30px;
+}
+.welcome h1 { margin-bottom: 10px; }
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 18px;
+}
+.dash-card {
+    background: white;
+    padding: 25px;
+    border-radius: 14px;
+    box-shadow: 0 5px 20px #0000000b;
+}
+.dash-card h3 { color: #155eef; margin: 12px 0; }
+.dash-card button {
+    background: #155eef;
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 8px;
+    margin-top: 12px;
+}
+#pnrInput {
+    padding: 13px;
+    width: 100%;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    margin-top: 12px;
+}
+#output {
+    background: white;
+    padding: 20px;
+    margin-top: 25px;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+@media(max-width:650px) {
+    .dashboard-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head><body><header class="navbar">
+    <div class="logo">🚆 RailSmart</div>
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="passenger.html">Dashboard</a>
+    </nav>
+</header><main class="dashboard"><section class="welcome">
+    <h1>Welcome to RailSmart 👋</h1>
+    <p>Your smart railway passenger dashboard.</p>
+    <p>Manage bookings, check PNR and track your journey.</p>
+</section><section class="dashboard-grid"><div class="dash-card">
+    <div>🎫</div>
+    <h3>Book a Ticket</h3>
+    <p>Reserve your railway seat easily.</p>
+    <button onclick="location.href='index.html#booking'">Book Now</button>
+</div><div class="dash-card">
+    <div>🔍</div>
+    <h3>Check PNR</h3>
+    <p>Check your current reservation status.</p>
+    <input id="pnrInput" placeholder="Enter your PNR">
+    <button onclick="checkPNR()">Check Status</button>
+</div><div class="dash-card">
+    <div>❌</div>
+    <h3>Cancel Ticket</h3>
+    <p>Cancel an existing reservation.</p>
+    <button onclick="cancelBooking()">Cancel Ticket</button>
+</div><div class="dash-card">
+    <div>🟢</div>
+    <h3>Confirmed Seats</h3>
+    <h2 id="confirmedCount">0 / 100</h2>
+    <p>Currently reserved seats.</p>
+</div><div class="dash-card">
+    <div>🟡</div>
+    <h3>Waiting List</h3>
+    <h2 id="waitingCount">0</h2>
+    <p>Passengers waiting for confirmation.</p>
+</div><div class="dash-card">
+    <div>📋</div>
+    <h3>My Bookings</h3>
+    <p>View all current passenger reservations.</p>
+    <button onclick="showBookings()">View Bookings</button>
+</div></section><div id="output">
+    <h3>Passenger Information</h3>
+    <p>Select an option above to get started.</p>
+</div></main><script src="script.js"></script><script>
+function updateDashboard() {
+    document.getElementById("confirmedCount").innerText =
+        confirmedPassengers.length + " / " + TOTAL_SEATS;
+
+    document.getElementById("waitingCount").innerText =
+        waitingQueue.length;
+}
+
+function checkPNR() {
+
+    const pnr = document.getElementById("pnrInput").value.trim();
+
+    const passenger = searchPassenger(pnr);
+
+    const output = document.getElementById("output");
+
+    if (!passenger) {
+
+        output.innerHTML = `
+            <h3>❌ PNR Not Found</h3>
+            <p>Please check your PNR number.</p>
+        `;
+
+        return;
+
+    }
+
+    renderDigitalTicket(passenger, "output");
+
+}
+
+function cancelBooking() {
+    const pnr = document.getElementById("pnrInput").value.trim();
+
+    if (!pnr) {
+        alert("Enter PNR first.");
+        return;
+    }
+
+    const result = cancelTicket(pnr);
+
+    alert(result.message);
+
+    updateDashboard();
+}
+
+function showBookings() {
+    const output = document.getElementById("output");
+
+    let html = "<h3>All Bookings</h3>";
+
+    const passengers = [
+        ...confirmedPassengers,
+        ...waitingQueue
+    ];
+
+    if (passengers.length === 0) {
+        html += "<p>No bookings available.</p>";
+    }
+
+    passengers.forEach(p => {
+        html += `
+            <div style="padding:12px;border-bottom:1px solid #ddd">
+                <b>${p.name}</b>
+                <p>PNR: ${p.pnr}</p>
+                <p>Status: ${p.status}</p>
+            </div>
+        `;
+    });
+
+    output.innerHTML = html;
+}
+
+updateDashboard();
+</script></body>
+</html>

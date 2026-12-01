@@ -1,0 +1,225 @@
+<!DOCTYPE html><html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>RailSmart | Smart Railway Reservation</title>
+
+<link rel="stylesheet" href="style.css">
+
+<!-- Load JavaScript after HTML is parsed -->
+<script src="script.js" defer></script>
+
+</head><body><!-- NAVIGATION --><header class="navbar"><div class="logo">🚆 RailSmart</div>
+
+<nav>
+    <a href="#home">Home</a>
+    <a href="#features">Features</a>
+    <a href="#booking">Book Ticket</a>
+    <a href="#about">About</a>
+    <a href="admin.html">Admin</a>
+</nav>
+
+<a href="#booking" class="login-btn">
+    Passenger Portal
+</a>
+
+</header><!-- HERO SECTION --><section class="hero" id="home"><div class="hero-content">
+
+    <span class="badge">
+        SMART RAILWAY MANAGEMENT SYSTEM
+    </span>
+
+    <h1>
+        Your Journey,<br>
+        <span>Made Smarter.</span>
+    </h1>
+
+    <p>
+        Experience intelligent railway reservation
+        with automated ticket booking, smart waiting
+        lists and advanced booking management.
+    </p>
+
+    <a href="#booking" class="primary-btn">
+        Book Your Ticket →
+    </a>
+
+    <a href="#features" class="secondary-btn">
+        Explore Features
+    </a>
+
+</div>
+
+
+<div class="train-card">
+
+    <div class="train-icon">🚄</div>
+
+    <h2>Travel Smart</h2>
+
+    <p>Book. Track. Travel.</p>
+
+    <div class="train-line"></div>
+
+    <div class="route">
+        <span>START</span>
+        <span>DESTINATION</span>
+    </div>
+
+</div>
+
+</section><!-- STATISTICS --><section class="stats"><div>
+    <h2>24/7</h2>
+    <p>Booking Access</p>
+</div>
+
+<div>
+    <h2>FIFO</h2>
+    <p>Smart Queue</p>
+</div>
+
+<div>
+    <h2>100%</h2>
+    <p>Automated Promotion</p>
+</div>
+
+<div>
+    <h2>Smart</h2>
+    <p>Ticket Management</p>
+</div>
+
+</section><!-- TRAIN SEARCH AND BOOKING --><section class="booking-section" id="booking"><h2>Plan Your Journey</h2>
+
+<p>
+    Search available trains and book your journey.
+</p>
+
+
+<form id="searchForm">
+
+    <input
+        type="text"
+        id="from"
+        placeholder="From Station"
+        autocomplete="off"
+        required
+    >
+
+    <input
+        type="text"
+        id="to"
+        placeholder="To Station"
+        autocomplete="off"
+        required
+    >
+
+    <input
+        type="date"
+        id="journeyDate"
+        required
+    >
+
+    <button type="submit">
+        Search Trains →
+    </button>
+
+</form>
+
+
+<!-- SEARCH RESULTS -->
+<div id="searchResult"></div>
+
+</section><!-- FEATURES --><section class="features" id="features"><h2>Powerful Features</h2>
+
+<p>
+    Everything you need in one smart platform.
+</p>
+
+
+<div class="feature-grid">
+
+    <div class="feature-card">
+        <div>🎫</div>
+        <h3>Easy Booking</h3>
+        <p>
+            Book railway tickets with a simple
+            and convenient process.
+        </p>
+    </div>
+
+
+    <div class="feature-card">
+        <div>📋</div>
+        <h3>Smart Waiting List</h3>
+        <p>
+            Automatically manage waiting
+            passengers using FIFO queues.
+        </p>
+    </div>
+
+
+    <div class="feature-card">
+        <div>🔄</div>
+        <h3>Auto Promotion</h3>
+        <p>
+            Promote the next waiting passenger
+            when a ticket is cancelled.
+        </p>
+    </div>
+
+
+    <div class="feature-card">
+        <div>🔍</div>
+        <h3>PNR Tracking</h3>
+        <p>
+            Search passenger booking details
+            using a unique PNR number.
+        </p>
+    </div>
+
+
+    <div class="feature-card">
+        <div>❌</div>
+        <h3>Easy Cancellation</h3>
+        <p>
+            Cancel tickets and automatically
+            update seat availability.
+        </p>
+    </div>
+
+
+    <div class="feature-card">
+        <div>📊</div>
+        <h3>Admin Dashboard</h3>
+        <p>
+            Monitor confirmed tickets, waiting
+            lists and reservations.
+        </p>
+    </div>
+
+</div>
+
+</section><!-- ABOUT --><section class="about" id="about"><h2>About RailSmart</h2>
+
+<p>
+    RailSmart is an academic railway reservation
+    management system developed using Array and
+    Queue data structures. It simplifies ticket
+    booking, cancellation and waiting-list management.
+</p>
+
+</section><!-- FOOTER --><footer><h2>🚆 RailSmart</h2>
+
+<p>
+    Smart Booking. Fair Queuing. Seamless Travel.
+</p>
+
+<p>
+    Mini Project | Information Science & Engineering
+</p>
+
+<p>
+    © 2026 RailSmart. Academic Project.
+</p>
+
+</footer></body>
+</html>
