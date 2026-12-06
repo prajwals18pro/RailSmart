@@ -1,29 +1,43 @@
 // ==========================================
 // RAILSMART 5.0
-// GLOBAL 4-SEAT RAILWAY RESERVATION SYSTEM
-// ARRAY + FIFO QUEUE + LIVE DSA VISUALIZER
+// ONE TRAIN - MULTIPLE STATIONS
+// DATA STRUCTURES: ARRAY + FIFO QUEUE
 // ==========================================
 
 const TOTAL_SEATS = 4;
 
+const railSmartTrains = [
+    {
+        id: "RS101",
+        name: "RailSmart Express",
+        number: "12601",
+        departure: "06:00 AM",
+        arrival: "09:00 PM",
+        duration: "15 Hours",
+        fare: 250,
+        status: "On Time"
+    }
+];
+
+const stations = [
+    "Mysuru",
+    "Mandya",
+    "Maddur",
+    "Ramanagara",
+    "Bengaluru",
+    "Tumakuru",
+    "Arsikere",
+    "Hassan",
+    "Mangaluru"
+];
+
 let confirmedPassengers = [];
 let waitingQueue = [];
 let cancellationHistory = [];
-let selectedTrain = null;
-let selectedJourneyDate = "";
 let dsaOperationHistory = [];
 
-// ==========================================
-// TRAIN INFORMATION
-// ==========================================
-
-const railSmartTrains = [
-    { id:"RS101", name:"RailSmart Express", number:"12601", from:"Mysuru", to:"Bengaluru", departure:"06:00 AM", arrival:"09:00 AM", duration:"3 Hours", seats:4, fare:250, status:"On Time" },
-    { id:"RS102", name:"Karnataka Superfast", number:"12602", from:"Bengaluru", to:"Chennai", departure:"08:30 AM", arrival:"02:30 PM", duration:"6 Hours", seats:4, fare:450, status:"On Time" },
-    { id:"RS103", name:"Mysuru Intercity", number:"12603", from:"Mysuru", to:"Hubballi", departure:"07:15 AM", arrival:"01:15 PM", duration:"6 Hours", seats:4, fare:350, status:"Delayed" },
-    { id:"RS104", name:"City Connect Express", number:"12604", from:"Bengaluru", to:"Mysuru", departure:"05:00 PM", arrival:"08:00 PM", duration:"3 Hours", seats:4, fare:250, status:"On Time" },
-    { id:"RS105", name:"Southern Express", number:"12605", from:"Chennai", to:"Bengaluru", departure:"09:00 PM", arrival:"04:00 AM", duration:"7 Hours", seats:4, fare:500, status:"On Time" }
-];
+let selectedTrain = railSmartTrains[0];
+let selectedJourneyDate = "";
 
 // ==========================================
 // SAFE DISPLAY
@@ -31,168 +45,16 @@ const railSmartTrains = [
 
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&":"&amp;",
-        "<":"&lt;",
-        ">":"&gt;",
-        '"':"&quot;",
-        "'":"&#39;"
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
     })[char]);
 }
 
 // ==========================================
-// DSA OPERATION HISTORY
-// ==========================================
-
-function recordDSAOperation(message) {
-
-    dsaOperationHistory.unshift({
-        message,
-        time:new Date().toLocaleTimeString()
-    });
-
-    dsaOperationHistory =
-        dsaOperationHistory.slice(0, 10);
-}
-
-// ==========================================
-// ARRAY VISUALIZER
-// ==========================================
-
-function renderPassengerArray() {
-
-    const box = document.getElementById("arrayVisualizer");
-
-    if (!box) return;
-
-    if (!confirmedPassengers.length) {
-        box.innerHTML =
-            "<p>No confirmed passengers. Book a ticket to populate the Array.</p>";
-        return;
-    }
-
-    box.innerHTML = confirmedPassengers.map((p, i) => `
-
-        <div class="dsa-node dsa-array-node">
-
-            <strong>INDEX [${i}]</strong>
-
-            <hr>
-
-            <b>${escapeHTML(p.name)}</b>
-
-            <small>PNR: ${escapeHTML(p.pnr)}</small>
-
-            <small>Seat: ${escapeHTML(p.seatNumber)}</small>
-
-            <span>CONFIRMED</span>
-
-        </div>
-
-    `).join("");
-}
-
-// ==========================================
-// QUEUE VISUALIZER
-// ==========================================
-
-function renderPassengerQueue() {
-
-    const box = document.getElementById("queueVisualizer");
-
-    if (!box) return;
-
-    if (!waitingQueue.length) {
-
-        box.innerHTML = "<p>Waiting Queue is empty.</p>";
-
-        return;
-    }
-
-    box.innerHTML = waitingQueue.map((p, i) => `
-
-        <div class="dsa-node dsa-queue-node">
-
-            <strong>
-                ${i === 0 ? "FRONT" :
-                i === waitingQueue.length - 1 ? "REAR" : "QUEUE NODE"}
-            </strong>
-
-            <hr>
-
-            <b>${escapeHTML(p.name)}</b>
-
-            <small>PNR: ${escapeHTML(p.pnr)}</small>
-
-            <small>Waiting: WL ${escapeHTML(p.waitingNumber)}</small>
-
-            <span>WAITING</span>
-
-        </div>
-
-    `).join('<span class="dsa-arrow"> → </span>');
-}
-
-// ==========================================
-// DSA OPERATION DISPLAY
-// ==========================================
-
-function renderDSAOperations() {
-
-    const box = document.getElementById("dsaOperationLog");
-
-    if (!box) return;
-
-    box.innerHTML = dsaOperationHistory.length
-
-        ? dsaOperationHistory.map(x => `
-
-            <div class="dsa-log-row">
-
-                <time>${escapeHTML(x.time)}</time>
-
-                ${escapeHTML(x.message)}
-
-            </div>
-
-        `).join("")
-
-        : "Waiting for booking and cancellation operations...";
-}
-
-// ==========================================
-// COMPLETE DSA VISUALIZER
-// ==========================================
-
-function renderDSAVisualizer() {
-
-    renderPassengerArray();
-
-    renderPassengerQueue();
-
-    renderDSAOperations();
-
-    const stats = document.getElementById("dsaVisualizerStats");
-
-    if (stats) {
-
-        stats.innerHTML = `
-
-            <b>Confirmed:</b> ${confirmedPassengers.length}
-
-            &nbsp; | &nbsp;
-
-            <b>Waiting:</b> ${waitingQueue.length}
-
-            &nbsp; | &nbsp;
-
-            <b>Cancelled:</b> ${cancellationHistory.length}
-
-        `;
-    }
-}
-
-// ==========================================
-// LOCAL STORAGE
+// STORAGE
 // ==========================================
 
 function saveData() {
@@ -214,10 +76,6 @@ function saveData() {
 
     renderDSAVisualizer();
 }
-
-// ==========================================
-// LOAD AND MIGRATE OLD BOOKINGS
-// ==========================================
 
 function loadData() {
 
@@ -244,70 +102,226 @@ function loadData() {
         if (!Array.isArray(cancellationHistory))
             cancellationHistory = [];
 
+        // Keep only the new single train's bookings.
+        confirmedPassengers = confirmedPassengers.filter(
+            p => p.trainId === "RS101"
+        );
+
+        waitingQueue = waitingQueue.filter(
+            p => p.trainId === "RS101"
+        );
+
+        // Reassign seats if old test data exceeded capacity.
+        if (confirmedPassengers.length > TOTAL_SEATS) {
+
+            const extraPassengers =
+                confirmedPassengers.splice(TOTAL_SEATS);
+
+            extraPassengers.forEach(p => {
+                p.status = "WAITING";
+                delete p.seatNumber;
+                waitingQueue.unshift(p);
+            });
+        }
+
+        confirmedPassengers.forEach((p, i) => {
+            p.seatNumber = i + 1;
+            p.status = "CONFIRMED";
+        });
+
+        updateWaitingNumbers();
+
     } catch (error) {
 
         confirmedPassengers = [];
         waitingQueue = [];
         cancellationHistory = [];
 
-        console.error("Storage error:", error);
+        console.error(error);
     }
 
-    // MOVE EXCESS CONFIRMED PASSENGERS TO QUEUE
-
-    const oldConfirmed = [...confirmedPassengers];
-
-    confirmedPassengers = oldConfirmed.slice(0, TOTAL_SEATS);
-
-    const excessPassengers = oldConfirmed.slice(TOTAL_SEATS);
-
-    excessPassengers.forEach(passenger => {
-
-        passenger.status = "WAITING";
-
-        delete passenger.seatNumber;
-
-    });
-
-    // PRESERVE FIFO ORDER USING BOOKING DATE WHEN AVAILABLE
-
-    waitingQueue = [
-        ...waitingQueue,
-        ...excessPassengers
-    ];
-
-    waitingQueue.sort((a, b) => {
-
-        const dateA = new Date(a.bookingDate || 0).getTime();
-        const dateB = new Date(b.bookingDate || 0).getTime();
-
-        return dateA - dateB;
-
-    });
-
-    // ASSIGN GLOBAL SEAT NUMBERS
-
-    confirmedPassengers.forEach((passenger, index) => {
-
-        passenger.status = "CONFIRMED";
-
-        passenger.seatNumber = index + 1;
-
-        delete passenger.waitingNumber;
-
-    });
-
-    updateWaitingNumbers();
-
     saveData();
+}
 
-    renderDSAVisualizer();
+// ==========================================
+// DSA OPERATION LOG
+// ==========================================
 
+function recordDSAOperation(message) {
+
+    dsaOperationHistory.unshift({
+        message,
+        time: new Date().toLocaleTimeString()
+    });
+
+    dsaOperationHistory =
+        dsaOperationHistory.slice(0, 10);
+
+    renderDSAOperations();
+}
+
+// ==========================================
+// ARRAY VISUALIZER
+// ==========================================
+
+function renderPassengerArray() {
+
+    const box = document.getElementById("arrayVisualizer");
+
+    if (!box) return;
+
+    if (!confirmedPassengers.length) {
+
+        box.innerHTML =
+            "<p>No confirmed passengers. Array is empty.</p>";
+
+        return;
+    }
+
+    box.innerHTML = confirmedPassengers.map((p, i) => `
+
+        <div class="dsa-node dsa-array-node">
+
+            <strong>INDEX [${i}]</strong>
+
+            <hr>
+
+            <b>${escapeHTML(p.name)}</b>
+
+            <small>PNR: ${escapeHTML(p.pnr)}</small>
+
+            <small>Route: ${escapeHTML(p.from)} → ${escapeHTML(p.to)}</small>
+
+            <small>Seat: ${p.seatNumber}</small>
+
+            <span>CONFIRMED</span>
+
+        </div>
+
+    `).join("");
+}
+
+// ==========================================
+// FIFO QUEUE VISUALIZER
+// ==========================================
+
+function renderPassengerQueue() {
+
+    const box = document.getElementById("queueVisualizer");
+
+    if (!box) return;
+
+    if (!waitingQueue.length) {
+
+        box.innerHTML =
+            "<p>Waiting Queue is empty.</p>";
+
+        return;
+    }
+
+    box.innerHTML = waitingQueue.map((p, i) => `
+
+        <div class="dsa-node dsa-queue-node">
+
+            <strong>
+                ${i === 0 ? "FRONT" :
+                i === waitingQueue.length - 1 ? "REAR" : "QUEUE NODE"}
+            </strong>
+
+            <hr>
+
+            <b>${escapeHTML(p.name)}</b>
+
+            <small>PNR: ${escapeHTML(p.pnr)}</small>
+
+            <small>Waiting: WL ${p.waitingNumber}</small>
+
+            <small>${escapeHTML(p.from)} → ${escapeHTML(p.to)}</small>
+
+            <span>WAITING</span>
+
+        </div>
+
+    `).join('<span class="dsa-arrow"> → </span>');
+}
+
+// ==========================================
+// DSA OPERATIONS
+// ==========================================
+
+function renderDSAOperations() {
+
+    const box = document.getElementById("dsaOperationLog");
+
+    if (!box) return;
+
+    box.innerHTML = dsaOperationHistory.length
+
+        ? dsaOperationHistory.map(x => `
+
+            <div class="dsa-log-row">
+
+                <time>${escapeHTML(x.time)}</time>
+
+                ${escapeHTML(x.message)}
+
+            </div>
+
+        `).join("")
+
+        : "Waiting for booking and cancellation operations...";
+}
+
+// ==========================================
+// MAIN DSA VISUALIZER
+// ==========================================
+
+function renderDSAVisualizer() {
+
+    renderPassengerArray();
+
+    renderPassengerQueue();
+
+    renderDSAOperations();
+
+    const stats =
+        document.getElementById("dsaVisualizerStats");
+
+    if (stats) {
+
+        stats.innerHTML = `
+
+            <b>Confirmed:</b> ${confirmedPassengers.length}
+
+            |
+
+            <b>Waiting:</b> ${waitingQueue.length}
+
+            |
+
+            <b>Cancelled:</b> ${cancellationHistory.length}
+
+        `;
+    }
 }
 
 // ==========================================
 // PNR GENERATION
 // ==========================================
+
+function generatePNR() {
+
+    let pnr;
+
+    do {
+
+        pnr =
+            "RS" + Math.floor(100000 + Math.random() * 900000);
+
+    } while (searchPassenger(pnr));
+
+    return pnr;
+}
 
 function searchPassenger(pnr) {
 
@@ -321,40 +335,11 @@ function searchPassenger(pnr) {
     ) || null;
 }
 
-function generatePNR() {
-
-    let pnr;
-
-    do {
-
-        pnr = "RS" + Math.floor(
-            100000 + Math.random() * 900000
-        );
-
-    } while (searchPassenger(pnr));
-
-    return pnr;
-}
-
 // ==========================================
-// GLOBAL SEAT COUNT
+// SEAT MANAGEMENT
 // ==========================================
 
-function getTrainConfirmedCount(trainId) {
-
-    return confirmedPassengers.filter(
-        p => p.trainId === trainId
-    ).length;
-}
-
-function getTrainWaitingCount(trainId) {
-
-    return waitingQueue.filter(
-        p => p.trainId === trainId
-    ).length;
-}
-
-function getAvailableSeats(trainId) {
+function getAvailableSeats() {
 
     return Math.max(
         0,
@@ -362,114 +347,177 @@ function getAvailableSeats(trainId) {
     );
 }
 
+function getTrainConfirmedCount() {
+
+    return confirmedPassengers.length;
+}
+
+function getTrainWaitingCount() {
+
+    return waitingQueue.length;
+}
+
+// ==========================================
+// STATION VALIDATION
+// ==========================================
+
+function getStationIndex(station) {
+
+    return stations.findIndex(
+        s => s.toLowerCase() ===
+        String(station).trim().toLowerCase()
+    );
+}
+
+function validateJourney(from, to) {
+
+    const fromIndex = getStationIndex(from);
+
+    const toIndex = getStationIndex(to);
+
+    if (fromIndex === -1 || toIndex === -1) {
+
+        return {
+            valid: false,
+            message: "Please select valid stations."
+        };
+    }
+
+    if (fromIndex >= toIndex) {
+
+        return {
+            valid: false,
+            message: "Destination must come after boarding station."
+        };
+    }
+
+    return {
+        valid: true
+    };
+}
+
 // ==========================================
 // BOOKING SYSTEM
 // ==========================================
 
-function bookTicket(name, age, trainId, journeyDate) {
+function bookTicket(name, age, from, to, journeyDate) {
 
-    if (!name || !String(name).trim() || !age || !trainId) {
-
-        return {
-            success:false,
-            message:"Please enter all passenger details."
-        };
-    }
-
-    const train = railSmartTrains.find(
-        t => t.id === trainId
-    );
-
-    if (!train) {
-
-        return {
-            success:false,
-            message:"Invalid train selected."
-        };
-    }
+    name = String(name || "").trim();
 
     age = Number(age);
+
+    if (!name || !age || !from || !to) {
+
+        return {
+            success: false,
+            message: "Please enter all passenger details."
+        };
+    }
 
     if (!Number.isInteger(age) || age < 1 || age > 120) {
 
         return {
-            success:false,
-            message:"Please enter a valid age."
+            success: false,
+            message: "Please enter a valid age."
+        };
+    }
+
+    const journey = validateJourney(from, to);
+
+    if (!journey.valid) {
+
+        return {
+            success: false,
+            message: journey.message
         };
     }
 
     const passenger = {
 
-        name:String(name).trim(),
-
+        name,
         age,
 
-        train:`${train.name}: ${train.from} to ${train.to}`,
+        train: "RailSmart Express",
 
-        trainId:train.id,
+        trainId: "RS101",
 
-        trainNumber:train.number,
+        trainNumber: "12601",
 
-        pnr:generatePNR(),
+        from,
+        to,
 
-        journeyDate:journeyDate || "",
+        pnr: generatePNR(),
 
-        fare:train.fare,
+        journeyDate: journeyDate || "",
 
-        departure:train.departure,
+        fare: 250,
 
-        arrival:train.arrival,
+        status: "",
 
-        duration:train.duration,
-
-        bookingDate:new Date().toISOString(),
-
-        status:""
-
+        bookingDate: new Date().toISOString()
     };
 
-    // FIRST FOUR BOOKINGS: ARRAY
+    // ARRAY INSERTION
 
-    if (confirmedPassengers.length < TOTAL_SEATS) {
+    if (getAvailableSeats() > 0) {
 
         passenger.status = "CONFIRMED";
 
-        passenger.seatNumber = confirmedPassengers.length + 1;
+        passenger.seatNumber =
+            confirmedPassengers.length + 1;
 
         confirmedPassengers.push(passenger);
 
         recordDSAOperation(
-            `ARRAY INSERTION: ${passenger.name} added at index ${confirmedPassengers.length - 1}.`
+            `ARRAY INSERTION: ${name} added at index ${confirmedPassengers.length - 1}.`
         );
 
         saveData();
 
         return {
-            success:true,
-            message:"Ticket Confirmed!",
+            success: true,
+            message: "Ticket Confirmed!",
             passenger
         };
     }
 
-    // FIFTH BOOKING ONWARDS: FIFO QUEUE
+    // QUEUE ENQUEUE
 
     passenger.status = "WAITING";
 
-    passenger.waitingNumber = waitingQueue.length + 1;
+    passenger.waitingNumber =
+        waitingQueue.length + 1;
 
     waitingQueue.push(passenger);
 
     recordDSAOperation(
-        `QUEUE ENQUEUE: ${passenger.name} joined the global waiting queue.`
+        `QUEUE ENQUEUE: ${name} joined the waiting queue at position ${passenger.waitingNumber}.`
     );
 
     saveData();
 
     return {
-        success:true,
-        message:"Added to Waiting List!",
+        success: true,
+        message: "Added to Waiting List!",
         passenger
     };
+}
+
+// ==========================================
+// UPDATE WAITING NUMBERS
+// ==========================================
+
+function updateWaitingNumbers() {
+
+    waitingQueue.forEach((p, i) => {
+
+        p.waitingNumber = i + 1;
+
+        p.status = "WAITING";
+
+        delete p.seatNumber;
+
+    });
 }
 
 // ==========================================
@@ -480,11 +528,12 @@ function cancelTicket(pnr) {
 
     pnr = String(pnr || "").trim().toLowerCase();
 
-    // FIND CONFIRMED PASSENGER
+    const confirmedIndex =
+        confirmedPassengers.findIndex(
+            p => String(p.pnr).toLowerCase() === pnr
+        );
 
-    const confirmedIndex = confirmedPassengers.findIndex(
-        p => String(p.pnr).toLowerCase() === pnr
-    );
+    // CANCEL CONFIRMED PASSENGER
 
     if (confirmedIndex !== -1) {
 
@@ -495,9 +544,9 @@ function cancelTicket(pnr) {
 
             ...cancelledPassenger,
 
-            cancelledAt:new Date().toLocaleString(),
+            cancelledAt: new Date().toLocaleString(),
 
-            type:"CONFIRMED TICKET"
+            type: "CONFIRMED TICKET"
 
         });
 
@@ -505,15 +554,15 @@ function cancelTicket(pnr) {
             `ARRAY DELETION: ${cancelledPassenger.name}'s ticket cancelled.`
         );
 
-        // REARRANGE SEAT NUMBERS
+        // UPDATE SEAT NUMBERS
 
-        confirmedPassengers.forEach((p, index) => {
+        confirmedPassengers.forEach((p, i) => {
 
-            p.seatNumber = index + 1;
+            p.seatNumber = i + 1;
 
         });
 
-        // PROMOTE FIRST WAITING PASSENGER
+        // FIFO DEQUEUE
 
         if (waitingQueue.length > 0) {
 
@@ -529,7 +578,7 @@ function cancelTicket(pnr) {
             confirmedPassengers.push(nextPassenger);
 
             recordDSAOperation(
-                `FIFO DEQUEUE + PROMOTION: ${nextPassenger.name} moved into the Confirmed Array.`
+                `FIFO DEQUEUE + PROMOTION: ${nextPassenger.name} moved from Queue to Array.`
             );
         }
 
@@ -539,20 +588,21 @@ function cancelTicket(pnr) {
 
         return {
 
-            success:true,
+            success: true,
 
-            message:"Ticket cancelled successfully!",
+            message: "Ticket cancelled successfully!",
 
-            passenger:cancelledPassenger
+            passenger: cancelledPassenger
 
         };
     }
 
-    // FIND WAITING PASSENGER
+    // CANCEL WAITING PASSENGER
 
-    const waitingIndex = waitingQueue.findIndex(
-        p => String(p.pnr).toLowerCase() === pnr
-    );
+    const waitingIndex =
+        waitingQueue.findIndex(
+            p => String(p.pnr).toLowerCase() === pnr
+        );
 
     if (waitingIndex !== -1) {
 
@@ -563,9 +613,9 @@ function cancelTicket(pnr) {
 
             ...cancelledPassenger,
 
-            cancelledAt:new Date().toLocaleString(),
+            cancelledAt: new Date().toLocaleString(),
 
-            type:"WAITING LIST"
+            type: "WAITING LIST"
 
         });
 
@@ -579,151 +629,22 @@ function cancelTicket(pnr) {
 
         return {
 
-            success:true,
+            success: true,
 
-            message:"Waiting-list ticket cancelled!",
+            message: "Waiting-list ticket cancelled!",
 
-            passenger:cancelledPassenger
+            passenger: cancelledPassenger
 
         };
     }
 
     return {
 
-        success:false,
+        success: false,
 
-        message:"PNR not found!"
-
-    };
-}
-
-// ==========================================
-// UPDATE WAITING NUMBERS
-// ==========================================
-
-function updateWaitingNumbers() {
-
-    waitingQueue.forEach((passenger, index) => {
-
-        passenger.waitingNumber = index + 1;
-
-        passenger.status = "WAITING";
-
-        delete passenger.seatNumber;
-
-    });
-}
-
-// ==========================================
-// STATION NORMALIZATION
-// ==========================================
-
-function normalizeStation(station) {
-
-    const aliases = {
-
-        mysore:"mysuru",
-
-        bangalore:"bengaluru",
-
-        banglore:"bengaluru",
-
-        hubli:"hubballi",
-
-        belgaum:"belagavi",
-
-        mangalore:"mangaluru",
-
-        calcutta:"kolkata",
-
-        bombay:"mumbai",
-
-        madras:"chennai"
+        message: "PNR not found!"
 
     };
-
-    const name = String(station || "")
-
-        .trim()
-
-        .replace(/\s+/g, " ")
-
-        .toLowerCase();
-
-    return aliases[name] || name;
-}
-
-// ==========================================
-// DEMO TRAINS
-// ==========================================
-
-function createDemoTrains(from, to) {
-
-    const schedules = [
-
-        {
-            name:"RailSmart Superfast",
-            departure:"06:00 AM",
-            arrival:"10:00 AM",
-            duration:"4 Hours",
-            fare:350,
-            status:"On Time"
-        },
-
-        {
-            name:"National Express",
-            departure:"11:30 AM",
-            arrival:"03:30 PM",
-            duration:"4 Hours",
-            fare:450,
-            status:"On Time"
-        },
-
-        {
-            name:"Southern Premium Express",
-            departure:"08:00 PM",
-            arrival:"12:30 AM",
-            duration:"4 Hours 30 Minutes",
-            fare:550,
-            status:"Delayed"
-        }
-
-    ];
-
-    return schedules.map((d, i) => {
-
-        const id =
-            "CUSTOM_" +
-            encodeURIComponent(from + "_" + to) +
-            "_" + (i + 1);
-
-        let train = railSmartTrains.find(
-            t => t.id === id
-        );
-
-        if (!train) {
-
-            train = {
-
-                id,
-
-                number:"RS" + (20001 + i),
-
-                from,
-
-                to,
-
-                seats:TOTAL_SEATS,
-
-                ...d
-
-            };
-
-            railSmartTrains.push(train);
-        }
-
-        return train;
-    });
 }
 
 // ==========================================
@@ -740,87 +661,93 @@ function renderDigitalTicket(passenger, targetId) {
 
     if (!target) return;
 
-    const train = railSmartTrains.find(
-        t => t.id === passenger.trainId
-    );
+    const seatDetails =
+        passenger.status === "CONFIRMED"
+
+        ? "Seat " + passenger.seatNumber
+
+        : "Waiting List " + passenger.waitingNumber;
 
     const statusColor =
         passenger.status === "CONFIRMED"
         ? "#15803d"
         : "#b45309";
 
-    const seatDetails =
-        passenger.status === "CONFIRMED"
-        ? "Seat " + escapeHTML(passenger.seatNumber)
-        : "Waiting List " + escapeHTML(passenger.waitingNumber);
-
     target.innerHTML = `
 
-    <div class="railsmart-ticket" id="railSmartPrintableTicket">
+        <div class="railsmart-ticket" id="railSmartPrintableTicket">
 
-        <div style="background:linear-gradient(120deg,#155eef,#10234d);color:white;padding:24px;border-radius:14px 14px 0 0">
+            <div style="
+                background:linear-gradient(120deg,#155eef,#10234d);
+                color:white;
+                padding:24px;
+                border-radius:14px 14px 0 0">
 
-            <h2>🚆 RAILSMART</h2>
+                <h2>🚆 RAILSMART</h2>
 
-            <p>OFFICIAL DEMO E-TICKET</p>
+                <p>OFFICIAL DEMO E-TICKET</p>
 
-            <h3>PNR: ${escapeHTML(passenger.pnr)}</h3>
+                <h3>PNR: ${escapeHTML(passenger.pnr)}</h3>
+
+            </div>
+
+            <div style="
+                background:white;
+                padding:25px;
+                border:1px solid #dbe4f0">
+
+                <h2 style="color:${statusColor}">
+
+                    ${escapeHTML(passenger.status)}
+
+                </h2>
+
+                <h3>${seatDetails}</h3>
+
+                <hr>
+
+                <h3>Passenger Information</h3>
+
+                <p><b>Name:</b> ${escapeHTML(passenger.name)}</p>
+
+                <p><b>Age:</b> ${passenger.age}</p>
+
+                <p><b>PNR:</b> ${escapeHTML(passenger.pnr)}</p>
+
+                <hr>
+
+                <h3>Journey Information</h3>
+
+                <p><b>Train:</b> RailSmart Express</p>
+
+                <p><b>Train Number:</b> 12601</p>
+
+                <p><b>From:</b> ${escapeHTML(passenger.from)}</p>
+
+                <p><b>To:</b> ${escapeHTML(passenger.to)}</p>
+
+                <p><b>Journey Date:</b> ${escapeHTML(passenger.journeyDate)}</p>
+
+                <p><b>Fare:</b> ₹${passenger.fare}</p>
+
+                <button type="button" onclick="printRailSmartTicket()">
+
+                    🖨️ Print / Save as PDF
+
+                </button>
+
+                <p style="font-size:12px;background:#edf4ff;padding:12px">
+
+                    Academic project demonstration ticket.
+                    Not valid for travel.
+
+                </p>
+
+            </div>
 
         </div>
 
-        <div style="background:white;padding:25px;border:1px solid #dbe4f0;border-radius:0 0 14px 14px">
-
-            <h2 style="color:${statusColor}">
-                ${escapeHTML(passenger.status)}
-            </h2>
-
-            <h3>${seatDetails}</h3>
-
-            <hr>
-
-            <h3>Passenger Information</h3>
-
-            <p><b>Name:</b> ${escapeHTML(passenger.name)}</p>
-
-            <p><b>Age:</b> ${escapeHTML(passenger.age)}</p>
-
-            <p><b>PNR:</b> ${escapeHTML(passenger.pnr)}</p>
-
-            <hr>
-
-            <h3>Journey Information</h3>
-
-            <p><b>Train:</b> ${escapeHTML(train ? train.name : passenger.train)}</p>
-
-            <p><b>Train Number:</b> ${escapeHTML(passenger.trainNumber)}</p>
-
-            <p><b>From:</b> ${escapeHTML(train ? train.from : "Not available")}</p>
-
-            <p><b>To:</b> ${escapeHTML(train ? train.to : "Not available")}</p>
-
-            <p><b>Departure:</b> ${escapeHTML(passenger.departure)}</p>
-
-            <p><b>Arrival:</b> ${escapeHTML(passenger.arrival)}</p>
-
-            <p><b>Journey Date:</b> ${escapeHTML(passenger.journeyDate || "Not available")}</p>
-
-            <p><b>Fare:</b> ₹${escapeHTML(passenger.fare)}</p>
-
-            <p><b>Booking Date:</b>
-                ${escapeHTML(passenger.bookingDate ? new Date(passenger.bookingDate).toLocaleDateString("en-IN") : "Not available")}
-            </p>
-
-            <p style="background:#edf4ff;padding:12px;border-radius:8px;font-size:12px">
-                Academic project demonstration ticket. Not valid for travel.
-            </p>
-
-            <button type="button" onclick="printRailSmartTicket()">
-                🖨️ Print / Save as PDF
-            </button>
-
-        </div>
-
-    </div>`;
+    `;
 }
 
 // ==========================================
@@ -833,13 +760,21 @@ function printRailSmartTicket() {
         "railSmartPrintableTicket"
     );
 
-    if (!ticket)
-        return alert("Please open a ticket first.");
+    if (!ticket) {
+
+        alert("Please open a ticket first.");
+
+        return;
+    }
 
     const win = window.open("", "_blank");
 
-    if (!win)
-        return alert("Please allow pop-ups to print your ticket.");
+    if (!win) {
+
+        alert("Please allow pop-ups.");
+
+        return;
+    }
 
     win.document.write(`
 
@@ -856,17 +791,12 @@ function printRailSmartTicket() {
             <style>
 
                 body {
-                    font-family:Arial;
-                    padding:20px;
-                }
-
-                .railsmart-ticket {
-                    max-width:650px;
-                    margin:auto;
+                    font-family: Arial;
+                    padding: 20px;
                 }
 
                 button {
-                    display:none !important;
+                    display: none;
                 }
 
             </style>
@@ -879,7 +809,7 @@ function printRailSmartTicket() {
 
             <script>
 
-                window.onload=function(){
+                window.onload = function() {
                     window.print();
                 };
 
@@ -902,23 +832,19 @@ const searchForm = document.getElementById("searchForm");
 
 if (searchForm) {
 
-    searchForm.addEventListener("submit", event => {
+    searchForm.addEventListener("submit", function(event) {
 
         event.preventDefault();
 
-        const fromInput =
-            document.getElementById("from").value;
+        const from = document.getElementById("from").value;
 
-        const toInput =
-            document.getElementById("to").value;
+        const to = document.getElementById("to").value;
 
-        const date =
-            document.getElementById("journeyDate").value;
+        const date = document.getElementById("journeyDate").value;
 
-        const result =
-            document.getElementById("searchResult");
+        const result = document.getElementById("searchResult");
 
-        if (!fromInput.trim() || !toInput.trim() || !date) {
+        if (!from || !to || !date) {
 
             result.innerHTML =
                 "<p>Please enter all journey details.</p>";
@@ -926,113 +852,61 @@ if (searchForm) {
             return;
         }
 
-        const from = normalizeStation(fromInput);
+        const journey = validateJourney(from, to);
 
-        const to = normalizeStation(toInput);
-
-        if (from === to) {
+        if (!journey.valid) {
 
             result.innerHTML =
-                "<p>Please select two different stations.</p>";
+                `<p>${escapeHTML(journey.message)}</p>`;
 
             return;
         }
 
         selectedJourneyDate = date;
 
-        let trains = railSmartTrains.filter(
-
-            t =>
-
-                normalizeStation(t.from) === from &&
-
-                normalizeStation(t.to) === to
-
-        );
-
-        if (!trains.length)
-            trains = createDemoTrains(from, to);
-
         result.innerHTML = `
 
-        <div style="margin-top:20px">
+            <div style="
+                background:white;
+                padding:22px;
+                margin-top:20px;
+                border-radius:14px">
 
-            <h2>🚆 Available Trains</h2>
+                <h2>🚆 Available Train</h2>
 
-            <p>
-                <b>From:</b> ${escapeHTML(fromInput)}
-                &nbsp;
-                <b>To:</b> ${escapeHTML(toInput)}
-            </p>
+                <h3>RailSmart Express</h3>
 
-            <p>
-                <b>Journey Date:</b> ${escapeHTML(date)}
-            </p>
+                <p>Train Number: 12601</p>
 
-            ${trains.map(t => `
+                <p>${escapeHTML(from)} → ${escapeHTML(to)}</p>
 
-                <div style="background:white;padding:22px;margin:15px 0;border-radius:14px;box-shadow:0 4px 15px rgba(0,0,0,.08);border-left:5px solid #087fdb">
+                <p>Departure: 06:00 AM</p>
 
-                    <h3>🚆 ${escapeHTML(t.name)}</h3>
+                <p>Arrival: 09:00 PM</p>
 
-                    <p>
-                        <b>Train Number:</b>
-                        ${escapeHTML(t.number)}
-                    </p>
+                <p>Fare: ₹250</p>
 
-                    <h3>
-                        ${escapeHTML(t.departure)}
-                        →
-                        ${escapeHTML(t.arrival)}
-                    </h3>
+                <p>
+                    Available Seats:
+                    ${getAvailableSeats()}
+                </p>
 
-                    <p>
-                        ${escapeHTML(t.from)}
-                        →
-                        ${escapeHTML(t.to)}
-                    </p>
+                <button
+                    type="button"
+                    id="railsmartBookButton">
 
-                    <p>
-                        ⏱️ ${escapeHTML(t.duration)}
-                        | 💺 System Available Seats:
-                        ${getAvailableSeats(t.id)}
-                    </p>
+                    Book This Train
 
-                    <p>💰 Fare: ₹${t.fare}</p>
+                </button>
 
-                    <p>${escapeHTML(t.status)}</p>
-
-                    <button
-                        type="button"
-                        class="railsmartBookButton"
-                        data-train-id="${escapeHTML(t.id)}">
-
-                        Book This Train
-
-                    </button>
-
-                </div>
-
-            `).join("")}
-
-            <p style="background:#fff7df;padding:12px;border-radius:8px">
-
-                Demo schedules are simulated, not live Indian Railways schedules.
-
-            </p>
-
-        </div>
+            </div>
 
         `;
 
-        document.querySelectorAll(".railsmartBookButton")
-            .forEach(button => {
+        document.getElementById("railsmartBookButton")
+            .addEventListener("click", function() {
 
-                button.addEventListener("click", () => {
-
-                    showBookingForm(button.dataset.trainId);
-
-                });
+                showBookingForm(from, to);
 
             });
 
@@ -1043,134 +917,117 @@ if (searchForm) {
 // BOOKING FORM
 // ==========================================
 
-function showBookingForm(trainId) {
+function showBookingForm(from, to) {
 
-    selectedTrain = railSmartTrains.find(
-        t => t.id === trainId
-    );
-
-    if (!selectedTrain) return;
-
-    const result =
-        document.getElementById("searchResult");
+    const result = document.getElementById("searchResult");
 
     if (!result) return;
 
     result.innerHTML = `
 
-    <div style="background:white;padding:25px;margin-top:20px;border-radius:14px;box-shadow:0 4px 15px rgba(0,0,0,.08)">
+        <div style="
+            background:white;
+            padding:25px;
+            margin-top:20px;
+            border-radius:14px">
 
-        <h2>🎫 Passenger Details</h2>
+            <h2>🎫 Passenger Details</h2>
 
-        <h3>${escapeHTML(selectedTrain.name)}</h3>
+            <h3>RailSmart Express</h3>
 
-        <p>
-            ${escapeHTML(selectedTrain.from)}
-            →
-            ${escapeHTML(selectedTrain.to)}
-        </p>
+            <p>Train Number: 12601</p>
 
-        <p>
-            Train Number: ${escapeHTML(selectedTrain.number)}
-        </p>
+            <p>${escapeHTML(from)} → ${escapeHTML(to)}</p>
 
-        <p>
-            Journey Date: ${escapeHTML(selectedJourneyDate)}
-        </p>
+            <p>Journey Date: ${escapeHTML(selectedJourneyDate)}</p>
 
-        <p>Ticket Fare: ₹${selectedTrain.fare}</p>
+            <p>Fare: ₹250</p>
 
-        <input
-            type="text"
-            id="passengerName"
-            placeholder="Passenger Name"
-        >
+            <input
+                type="text"
+                id="passengerName"
+                placeholder="Passenger Name">
 
-        <input
-            type="number"
-            id="passengerAge"
-            placeholder="Passenger Age"
-            min="1"
-            max="120"
-        >
+            <input
+                type="number"
+                id="passengerAge"
+                placeholder="Passenger Age"
+                min="1"
+                max="120">
 
-        <button
-            type="button"
-            id="confirmRailSmartBooking">
+            <button
+                type="button"
+                id="confirmRailSmartBooking">
 
-            Confirm Booking
+                Confirm Booking
 
-        </button>
+            </button>
 
-    </div>
+        </div>
 
     `;
 
     document.getElementById("confirmRailSmartBooking")
-        .addEventListener("click", confirmBooking);
+        .addEventListener("click", function() {
+
+            confirmBooking(from, to);
+
+        });
 }
 
 // ==========================================
 // CONFIRM BOOKING
 // ==========================================
 
-function confirmBooking() {
+function confirmBooking(from, to) {
 
-    if (!selectedTrain)
-        return alert("Please select a train first.");
+    const name = document.getElementById("passengerName").value;
 
-    const name =
-        document.getElementById("passengerName").value;
-
-    const age =
-        document.getElementById("passengerAge").value;
+    const age = document.getElementById("passengerAge").value;
 
     const result = bookTicket(
-
         name,
-
         age,
-
-        selectedTrain.id,
-
+        from,
+        to,
         selectedJourneyDate
-
     );
 
-    if (!result.success)
-        return alert(result.message);
+    if (!result.success) {
+
+        alert(result.message);
+
+        return;
+    }
 
     const p = result.passenger;
 
     alert(
-
-        `${result.message}
-
-PNR: ${p.pnr}
-
-Train: ${selectedTrain.name}
-
-Status: ${p.status}
-
-${p.seatNumber ? "Seat: " + p.seatNumber : "Waiting Number: " + p.waitingNumber}`
-
+        `${result.message}\n` +
+        `PNR: ${p.pnr}\n` +
+        `Passenger: ${p.name}\n` +
+        `Route: ${p.from} to ${p.to}\n` +
+        `Status: ${p.status}\n` +
+        (
+            p.seatNumber
+            ? `Seat: ${p.seatNumber}`
+            : `Waiting Number: ${p.waitingNumber}`
+        )
     );
-
-    selectedTrain = null;
 
     renderDigitalTicket(p, "searchResult");
 }
 
 // ==========================================
-// INITIALIZE SYSTEM
+// INITIALIZE
 // ==========================================
 
 loadData();
 
 console.log("RailSmart 5.0 Loaded Successfully!");
 
-console.log("Total System Seats:", TOTAL_SEATS);
+console.log("Train: RailSmart Express");
 
-console.log("Confirmed Passengers:", confirmedPassengers.length);
+console.log("Total Stations:", stations.length);
 
-console.log("Waiting Passengers:", waitingQueue.length);
+console.log("Total Seats:", TOTAL_SEATS);
