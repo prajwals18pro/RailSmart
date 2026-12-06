@@ -4,7 +4,7 @@
 // Queue + Array + Live DSA Visualizer
 // ==========================================
 
-const TOTAL_SEATS = 100;
+const TOTAL_SEATS = 4;
 
 let confirmedPassengers = [];
 let waitingQueue = [];
