@@ -146,6 +146,7 @@ function saveData() {
 }
 
 function loadData() {
+
     try {
         confirmedPassengers = JSON.parse(
             localStorage.getItem("railsmart_confirmed") || "[]"
@@ -169,17 +170,66 @@ function loadData() {
             cancellationHistory = [];
 
     } catch (e) {
+
         confirmedPassengers = [];
         waitingQueue = [];
         cancellationHistory = [];
 
-        console.error("Could not load RailSmart data:", e);
+        console.error("Storage loading error:", e);
     }
 
-    updateWaitingNumbers();
-    renderDSAVisualizer();
-}
+    // CHECK AND CORRECT SEAT CAPACITY
 
+    const validConfirmed = [];
+    const movedToWaiting = [];
+
+    const trainCounts = {};
+
+    confirmedPassengers.forEach(passenger => {
+
+        const trainId = passenger.trainId;
+
+        trainCounts[trainId] =
+            trainCounts[trainId] || 0;
+
+        if (trainCounts[trainId] < TOTAL_SEATS) {
+
+            trainCounts[trainId]++;
+
+            passenger.status = "CONFIRMED";
+            passenger.seatNumber = trainCounts[trainId];
+
+            validConfirmed.push(passenger);
+
+        } else {
+
+            passenger.status = "WAITING";
+
+            delete passenger.seatNumber;
+
+            movedToWaiting.push(passenger);
+        }
+
+    });
+
+    confirmedPassengers = validConfirmed;
+
+    // ADD EXCESS PASSENGERS TO WAITING QUEUE
+
+    waitingQueue = [
+        ...waitingQueue,
+        ...movedToWaiting
+    ];
+
+    updateWaitingNumbers();
+
+    // SAVE CORRECTED DATA
+
+    saveData();
+
+    renderDSAVisualizer();
+
+}
 // ---------- PNR + COUNTS ----------
 
 function searchPassenger(pnr) {
