@@ -1,8 +1,10 @@
 // ==========================================
 // RAILSMART 5.0
-// ONE TRAIN - MULTIPLE STATIONS
+// C BACKEND INTEGRATION
 // DATA STRUCTURES: ARRAY + FIFO QUEUE
 // ==========================================
+
+const API_BASE = "https://railsmart-c-backend.onrender.com/api";
 
 const TOTAL_SEATS = 4;
 
@@ -54,93 +56,125 @@ function escapeHTML(value) {
 }
 
 // ==========================================
-// STORAGE
+// BACKEND CONNECTION
+// ==========================================
+
+async function apiRequest(endpoint, options = {}) {
+
+    try {
+
+        const response = await fetch(API_BASE + endpoint, {
+            ...options,
+            headers: {
+                "Content-Type": "application/json",
+                ...(options.headers || {})
+            }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.success === false) {
+            throw new Error(data.message || "Backend request failed.");
+        }
+
+        return data;
+
+    } catch (error) {
+
+        console.error("RailSmart API Error:", error);
+
+        throw error;
+    }
+}
+
+// ==========================================
+// NORMALIZE PASSENGER DATA
+// ==========================================
+
+function normalizePassenger(p) {
+
+    return {
+        ...p,
+
+        name: p.name || "",
+        age: Number(p.age || 0),
+
+        train: p.train || "RailSmart Express",
+        trainId: p.trainId || "RS101",
+        trainNumber: p.trainNumber || "12601",
+
+        from: p.from || "",
+        to: p.to || "",
+
+        pnr: p.pnr || "",
+
+        journeyDate: p.journeyDate || "",
+
+        fare: Number(p.fare || 250),
+
+        status: String(p.status || "").toUpperCase(),
+
+        seatNumber: p.seatNumber
+            ? Number(p.seatNumber)
+            : undefined,
+
+        waitingNumber: p.waitingNumber
+            ? Number(p.waitingNumber)
+            : undefined,
+
+        bookingDate: p.bookingDate || p.bookedAt || ""
+    };
+}
+
+// ==========================================
+// STORAGE / BACKEND SYNCHRONIZATION
 // ==========================================
 
 function saveData() {
 
-    localStorage.setItem(
-        "railsmart_confirmed",
-        JSON.stringify(confirmedPassengers)
-    );
-
-    localStorage.setItem(
-        "railsmart_waiting",
-        JSON.stringify(waitingQueue)
-    );
-
-    localStorage.setItem(
-        "railsmart_cancelled",
-        JSON.stringify(cancellationHistory)
-    );
-
     renderDSAVisualizer();
 }
 
-function loadData() {
+async function loadData() {
 
     try {
 
-        confirmedPassengers = JSON.parse(
-            localStorage.getItem("railsmart_confirmed") || "[]"
-        );
+        const data = await apiRequest("/bookings");
 
-        waitingQueue = JSON.parse(
-            localStorage.getItem("railsmart_waiting") || "[]"
-        );
+        confirmedPassengers = (data.confirmed || [])
+            .map(normalizePassenger);
 
-        cancellationHistory = JSON.parse(
-            localStorage.getItem("railsmart_cancelled") || "[]"
-        );
+        waitingQueue = (data.waiting || [])
+            .map(normalizePassenger);
 
-        if (!Array.isArray(confirmedPassengers))
-            confirmedPassengers = [];
-
-        if (!Array.isArray(waitingQueue))
-            waitingQueue = [];
-
-        if (!Array.isArray(cancellationHistory))
-            cancellationHistory = [];
-
-        // Keep only the new single train's bookings.
-        confirmedPassengers = confirmedPassengers.filter(
-            p => p.trainId === "RS101"
-        );
-
-        waitingQueue = waitingQueue.filter(
-            p => p.trainId === "RS101"
-        );
-
-        // Reassign seats if old test data exceeded capacity.
-        if (confirmedPassengers.length > TOTAL_SEATS) {
-
-            const extraPassengers =
-                confirmedPassengers.splice(TOTAL_SEATS);
-
-            extraPassengers.forEach(p => {
-                p.status = "WAITING";
-                delete p.seatNumber;
-                waitingQueue.unshift(p);
-            });
-        }
-
-        confirmedPassengers.forEach((p, i) => {
-            p.seatNumber = i + 1;
-            p.status = "CONFIRMED";
-        });
+        cancellationHistory = data.cancellations || [];
 
         updateWaitingNumbers();
 
+        renderDSAVisualizer();
+
+        document.dispatchEvent(
+            new CustomEvent("railsmart:data-updated")
+        );
+
+        console.log("RailSmart data synchronized with C backend.");
+
+        return true;
+
     } catch (error) {
 
-        confirmedPassengers = [];
-        waitingQueue = [];
-        cancellationHistory = [];
+        console.error("Could not load backend bookings:", error);
 
-        console.error(error);
+        renderDSAVisualizer();
+
+        document.dispatchEvent(
+            new CustomEvent("railsmart:backend-error", {
+                detail: error.message
+            })
+        );
+
+        return false;
     }
-
-    saveData();
 }
 
 // ==========================================
@@ -311,17 +345,11 @@ function renderDSAVisualizer() {
 
 function generatePNR() {
 
-    let pnr;
-
-    do {
-
-        pnr =
-            "RS" + Math.floor(100000 + Math.random() * 900000);
-
-    } while (searchPassenger(pnr));
-
-    return pnr;
+    return "RS" + Math.floor(100000 + Math.random() * 900000);
 }
+
+// Synchronous search from the latest downloaded data.
+// For an up-to-date search, use searchPassengerAPI().
 
 function searchPassenger(pnr) {
 
@@ -333,6 +361,25 @@ function searchPassenger(pnr) {
     ].find(p =>
         String(p.pnr).toLowerCase() === key
     ) || null;
+}
+
+// ==========================================
+// SERVER-SIDE PNR SEARCH
+// ==========================================
+
+async function searchPassengerAPI(pnr) {
+
+    pnr = String(pnr || "").trim();
+
+    if (!pnr) {
+        throw new Error("Please enter a PNR number.");
+    }
+
+    const data = await apiRequest(
+        "/search?pnr=" + encodeURIComponent(pnr)
+    );
+
+    return normalizePassenger(data.passenger || data);
 }
 
 // ==========================================
@@ -397,10 +444,10 @@ function validateJourney(from, to) {
 }
 
 // ==========================================
-// BOOKING SYSTEM
+// BOOKING SYSTEM - C BACKEND
 // ==========================================
 
-function bookTicket(name, age, from, to, journeyDate) {
+async function bookTicket(name, age, from, to, journeyDate) {
 
     name = String(name || "").trim();
 
@@ -432,75 +479,67 @@ function bookTicket(name, age, from, to, journeyDate) {
         };
     }
 
-    const passenger = {
+    try {
 
-        name,
-        age,
+        const data = await apiRequest("/book", {
 
-        train: "RailSmart Express",
+            method: "POST",
 
-        trainId: "RS101",
+            body: JSON.stringify({
 
-        trainNumber: "12601",
+                name,
+                age,
+                from,
+                to,
+                journeyDate
 
-        from,
-        to,
+            })
 
-        pnr: generatePNR(),
+        });
 
-        journeyDate: journeyDate || "",
-
-        fare: 250,
-
-        status: "",
-
-        bookingDate: new Date().toISOString()
-    };
-
-    // ARRAY INSERTION
-
-    if (getAvailableSeats() > 0) {
-
-        passenger.status = "CONFIRMED";
-
-        passenger.seatNumber =
-            confirmedPassengers.length + 1;
-
-        confirmedPassengers.push(passenger);
-
-        recordDSAOperation(
-            `ARRAY INSERTION: ${name} added at index ${confirmedPassengers.length - 1}.`
+        const passenger = normalizePassenger(
+            data.passenger || data
         );
+
+        await loadData();
+
+        if (passenger.status === "WAITING") {
+
+            recordDSAOperation(
+                `QUEUE ENQUEUE: ${name} joined the FIFO waiting queue.`
+            );
+
+        } else {
+
+            recordDSAOperation(
+                `ARRAY INSERTION: ${name} added to the confirmed passenger array.`
+            );
+
+        }
 
         saveData();
 
         return {
+
             success: true,
-            message: "Ticket Confirmed!",
+
+            message: data.message ||
+                (passenger.status === "WAITING"
+                    ? "Added to Waiting List!"
+                    : "Ticket Confirmed!"),
+
             passenger
+
+        };
+
+    } catch (error) {
+
+        return {
+            success: false,
+            message: error.message ||
+                "Booking failed. Please try again."
         };
     }
-
-    // QUEUE ENQUEUE
-
-    passenger.status = "WAITING";
-
-    passenger.waitingNumber =
-        waitingQueue.length + 1;
-
-    waitingQueue.push(passenger);
-
-    recordDSAOperation(
-        `QUEUE ENQUEUE: ${name} joined the waiting queue at position ${passenger.waitingNumber}.`
-    );
-
-    saveData();
-
-    return {
-        success: true,
-        message: "Added to Waiting List!",
-        passenger
-    };
 }
 
 // ==========================================
@@ -521,68 +560,54 @@ function updateWaitingNumbers() {
 }
 
 // ==========================================
-// CANCELLATION + FIFO PROMOTION
+// CANCELLATION - C BACKEND
 // ==========================================
 
-function cancelTicket(pnr) {
+async function cancelTicket(pnr) {
 
-    pnr = String(pnr || "").trim().toLowerCase();
+    pnr = String(pnr || "").trim();
 
-    const confirmedIndex =
-        confirmedPassengers.findIndex(
-            p => String(p.pnr).toLowerCase() === pnr
-        );
+    if (!pnr) {
 
-    // CANCEL CONFIRMED PASSENGER
+        return {
+            success: false,
+            message: "Please enter a PNR number."
+        };
+    }
 
-    if (confirmedIndex !== -1) {
+    const oldPassenger = searchPassenger(pnr);
 
-        const cancelledPassenger =
-            confirmedPassengers.splice(confirmedIndex, 1)[0];
+    try {
 
-        cancellationHistory.push({
+        const data = await apiRequest("/cancel", {
 
-            ...cancelledPassenger,
+            method: "POST",
 
-            cancelledAt: new Date().toLocaleString(),
-
-            type: "CONFIRMED TICKET"
-
-        });
-
-        recordDSAOperation(
-            `ARRAY DELETION: ${cancelledPassenger.name}'s ticket cancelled.`
-        );
-
-        // UPDATE SEAT NUMBERS
-
-        confirmedPassengers.forEach((p, i) => {
-
-            p.seatNumber = i + 1;
+            body: JSON.stringify({
+                pnr
+            })
 
         });
 
-        // FIFO DEQUEUE
+        await loadData();
 
-        if (waitingQueue.length > 0) {
-
-            const nextPassenger = waitingQueue.shift();
-
-            nextPassenger.status = "CONFIRMED";
-
-            nextPassenger.seatNumber =
-                confirmedPassengers.length + 1;
-
-            delete nextPassenger.waitingNumber;
-
-            confirmedPassengers.push(nextPassenger);
+        if (oldPassenger) {
 
             recordDSAOperation(
-                `FIFO DEQUEUE + PROMOTION: ${nextPassenger.name} moved from Queue to Array.`
+                oldPassenger.status === "CONFIRMED"
+                    ? `ARRAY DELETION: ${oldPassenger.name}'s ticket cancelled.`
+                    : `QUEUE DELETION: ${oldPassenger.name} removed from waiting queue.`
             );
+
         }
 
-        updateWaitingNumbers();
+        if (oldPassenger?.status === "CONFIRMED") {
+
+            recordDSAOperation(
+                "FIFO DEQUEUE + PROMOTION: Next waiting passenger promoted if available."
+            );
+
+        }
 
         saveData();
 
@@ -590,61 +615,24 @@ function cancelTicket(pnr) {
 
             success: true,
 
-            message: "Ticket cancelled successfully!",
+            message: data.message ||
+                "Ticket cancelled successfully!",
 
-            passenger: cancelledPassenger
+            passenger: data.passenger || oldPassenger
 
         };
-    }
 
-    // CANCEL WAITING PASSENGER
-
-    const waitingIndex =
-        waitingQueue.findIndex(
-            p => String(p.pnr).toLowerCase() === pnr
-        );
-
-    if (waitingIndex !== -1) {
-
-        const cancelledPassenger =
-            waitingQueue.splice(waitingIndex, 1)[0];
-
-        cancellationHistory.push({
-
-            ...cancelledPassenger,
-
-            cancelledAt: new Date().toLocaleString(),
-
-            type: "WAITING LIST"
-
-        });
-
-        recordDSAOperation(
-            `QUEUE DELETION: ${cancelledPassenger.name} removed from Queue.`
-        );
-
-        updateWaitingNumbers();
-
-        saveData();
+    } catch (error) {
 
         return {
 
-            success: true,
+            success: false,
 
-            message: "Waiting-list ticket cancelled!",
-
-            passenger: cancelledPassenger
+            message: error.message ||
+                "Cancellation failed."
 
         };
     }
-
-    return {
-
-        success: false,
-
-        message: "PNR not found!"
-
-    };
 }
 
 // ==========================================
@@ -702,7 +690,7 @@ function renderDigitalTicket(passenger, targetId) {
 
                 </h2>
 
-                <h3>${seatDetails}</h3>
+                <h3>${escapeHTML(seatDetails)}</h3>
 
                 <hr>
 
@@ -979,13 +967,20 @@ function showBookingForm(from, to) {
 // CONFIRM BOOKING
 // ==========================================
 
-function confirmBooking(from, to) {
+async function confirmBooking(from, to) {
 
     const name = document.getElementById("passengerName").value;
 
     const age = document.getElementById("passengerAge").value;
 
-    const result = bookTicket(
+    const button = document.getElementById(
+        "confirmRailSmartBooking"
+    );
+
+    button.disabled = true;
+    button.innerText = "Processing...";
+
+    const result = await bookTicket(
         name,
         age,
         from,
@@ -996,6 +991,9 @@ function confirmBooking(from, to) {
     if (!result.success) {
 
         alert(result.message);
+
+        button.disabled = false;
+        button.innerText = "Confirm Booking";
 
         return;
     }
@@ -1011,7 +1009,7 @@ function confirmBooking(from, to) {
         (
             p.seatNumber
             ? `Seat: ${p.seatNumber}`
-            : `Waiting Number: ${p.waitingNumber}`
+            : `Waiting Number: ${p.waitingNumber || "Check dashboard"}`
         )
     );
 
@@ -1025,9 +1023,7 @@ function confirmBooking(from, to) {
 loadData();
 
 console.log("RailSmart 5.0 Loaded Successfully!");
-
+console.log("Backend:", API_BASE);
 console.log("Train: RailSmart Express");
-
 console.log("Total Stations:", stations.length);
-
 console.log("Total Seats:", TOTAL_SEATS);
