@@ -1,7 +1,12 @@
-<!DOCTYPE html><html lang="en">
+<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>RailSmart | Admin Dashboard 2.0</title><style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>RailSmart | Admin Dashboard</title>
+
+<style>
 * {
     box-sizing: border-box;
 }
@@ -67,11 +72,6 @@ body {
     text-align: center;
     box-shadow: 0 4px 15px rgba(0,0,0,.05);
     border-bottom: 4px solid #087fdb;
-    transition: .3s;
-}
-
-.stat-card:hover {
-    transform: translateY(-5px);
 }
 
 .stat-card h3 {
@@ -108,6 +108,11 @@ button {
 
 button:hover {
     opacity: .85;
+}
+
+button:disabled {
+    opacity: .6;
+    cursor: wait;
 }
 
 .green-btn {
@@ -196,38 +201,6 @@ th {
     margin-bottom: 18px;
 }
 
-.chart-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 13px 0;
-}
-
-.chart-label {
-    width: 90px;
-    font-size: 13px;
-}
-
-.chart-track {
-    flex: 1;
-    height: 13px;
-    background: #e2e8f0;
-    border-radius: 20px;
-    overflow: hidden;
-}
-
-.chart-fill {
-    height: 100%;
-    border-radius: 20px;
-    transition: width .8s ease;
-}
-
-.chart-number {
-    width: 35px;
-    text-align: right;
-    font-weight: bold;
-}
-
 .trend-chart {
     display: flex;
     align-items: flex-end;
@@ -274,6 +247,37 @@ th {
     overflow-x: auto;
 }
 
+.visual-box {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 15px;
+}
+
+.array-item {
+    background: #eaf1ff;
+    border: 2px solid #087fdb;
+    border-radius: 10px;
+    padding: 14px;
+    min-width: 140px;
+}
+
+.queue-item {
+    background: #fff7ed;
+    border: 2px solid #f59e0b;
+    border-radius: 10px;
+    padding: 14px;
+    min-width: 140px;
+}
+
+#dsaOperationLog {
+    background: #101827;
+    color: #00ff99;
+    padding: 15px;
+    border-radius: 10px;
+    min-height: 50px;
+}
+
 @media(max-width:650px) {
     .container {
         padding: 12px;
@@ -306,11 +310,20 @@ th {
         display: none;
     }
 }
-</style></head><body><header class="header">
+</style>
+</head>
+
+<body>
+
+<header class="header">
     <h1>🚆 RailSmart Admin</h1>
     <p>Smart Railway Reservation Management System</p>
     <a href="index.html">← Back to Home</a>
-</header><main class="container"><!-- MAIN STATISTICS -->
+</header>
+
+<main class="container">
+
+<!-- MAIN STATISTICS -->
 
 <div class="stats-grid">
 
@@ -350,7 +363,9 @@ th {
         oninput="searchAdminPassengers()"
     >
 
-    <button onclick="refreshDashboard()">🔄 Refresh Dashboard</button>
+    <button onclick="refreshDashboard()">
+        🔄 Refresh Dashboard
+    </button>
 
     <button class="green-btn" onclick="exportPassengersCSV()">
         📥 Export Passenger Report
@@ -367,7 +382,14 @@ th {
                     <th>Seat</th>
                 </tr>
             </thead>
-            <tbody id="adminPassengerTable"></tbody>
+
+            <tbody id="adminPassengerTable">
+                <tr>
+                    <td colspan="5" class="empty">
+                        Loading passengers...
+                    </td>
+                </tr>
+            </tbody>
         </table>
     </div>
 
@@ -386,7 +408,8 @@ th {
     <p>Seat Capacity: <strong id="capacity">4</strong></p>
     <p>Data Structure: Array</p>
     <p>Waiting List: FIFO Queue</p>
-    <p>Storage: LocalStorage</p>
+    <p>Backend: C Language</p>
+    <p>Storage: C Backend (In-Memory)</p>
 
 </section>
 
@@ -422,7 +445,7 @@ th {
     </div>
 
 
-    <!-- OCCUPANCY -->
+    <!-- SEAT OCCUPANCY -->
 
     <div class="analytics-card">
 
@@ -434,12 +457,12 @@ th {
 
         <h3 id="occupancyText">0% Occupancy</h3>
 
-        <p id="seatSummary">0 of 100 seats occupied.</p>
+        <p id="seatSummary">0 of 4 seats occupied.</p>
 
     </div>
 
 
-    <!-- CONFIRMED VS WAITING -->
+    <!-- PASSENGER COMPARISON -->
 
     <div class="analytics-card">
 
@@ -487,87 +510,72 @@ th {
 
         <h3>❌ Cancellation Insights</h3>
 
-        <p>Total Cancelled Tickets:
+        <p>
+            Total Cancelled Tickets:
             <strong id="cancelTotal">0</strong>
         </p>
 
-        <p>Confirmed Ticket Cancellations:
+        <p>
+            Confirmed Ticket Cancellations:
             <strong id="confirmedCancelled">0</strong>
         </p>
 
-        <p>Waiting List Cancellations:
+        <p>
+            Waiting List Cancellations:
             <strong id="waitingCancelled">0</strong>
         </p>
 
     </div>
 
 </section>
-    <!-- ================================= -->
+
+
 <!-- LIVE DATA STRUCTURE VISUALIZER -->
-<!-- ================================= -->
 
 <section class="section" id="dsaVisualizer">
 
     <h2>🧠 LIVE DATA STRUCTURE VISUALIZER</h2>
 
-    <p>Real-time visualization of Railway Reservation Data Structures</p>
-
-    <!-- ARRAY -->
+    <p>
+        Real-time visualization of Railway Reservation Data Structures
+    </p>
 
     <h3>📦 CONFIRMED PASSENGERS - ARRAY</h3>
 
     <div class="table-wrapper">
 
-        <div id="arrayVisualizer"
-             style="display:flex;gap:12px;flex-wrap:wrap;padding:15px;">
-
+        <div id="arrayVisualizer" class="visual-box">
             <p>Loading confirmed passengers...</p>
-
         </div>
 
     </div>
 
     <br>
-
-    <!-- QUEUE -->
 
     <h3>🚶 WAITING LIST - QUEUE (FIFO)</h3>
 
     <div class="table-wrapper">
 
         <div style="display:flex;justify-content:space-between;padding:12px;">
-
             <strong>FRONT ⬅</strong>
-
             <strong>REAR ➡</strong>
-
         </div>
 
-        <div id="queueVisualizer"
-             style="display:flex;gap:12px;flex-wrap:wrap;padding:15px;">
-
+        <div id="queueVisualizer" class="visual-box">
             <p>No waiting passengers.</p>
-
         </div>
 
     </div>
 
     <br>
 
-    <!-- OPERATION LOG -->
-
     <h3>⚙️ LIVE DSA OPERATIONS</h3>
 
-    <div id="dsaOperationLog"
-         style="background:#101827;color:#00ff99;padding:15px;border-radius:10px;">
-
+    <div id="dsaOperationLog">
         Waiting for operations...
-
     </div>
 
 </section>
-
-<!-- END DATA STRUCTURE VISUALIZER -->
 
 
 <!-- CANCELLATION HISTORY -->
@@ -606,12 +614,24 @@ th {
 
 </section>
 
-</main><script src="script.js"></script><script>
+</main>
+
+
+<!-- IMPORTANT: KEEP THIS SCRIPT -->
+
+<script src="script.js"></script>
+
+
+<!-- ADMIN DASHBOARD JAVASCRIPT -->
+
+<script>
 
 // SAFE TEXT DISPLAY
 
 function safeText(value) {
+
     return String(value ?? "-").replace(/[&<>"']/g, function(char) {
+
         return {
             "&": "&amp;",
             "<": "&lt;",
@@ -619,7 +639,443 @@ function safeText(value) {
             '"': "&quot;",
             "'": "&#39;"
         }[char];
+
     });
+
+}
+
+
+// REFRESH DASHBOARD FROM C BACKEND
+
+async function refreshDashboard() {
+
+    const button = document.querySelector(
+        'button[onclick="refreshDashboard()"]'
+    );
+
+    if (button) {
+        button.disabled = true;
+        button.textContent = "Loading...";
+    }
+
+    try {
+
+        // Load latest information from C backend
+        const loaded = await loadData();
+
+        if (loaded === false) {
+            throw new Error("Backend data could not be loaded.");
+        }
+
+        const confirmed = confirmedPassengers || [];
+        const waiting = waitingQueue || [];
+        const cancelled = cancellationHistory || [];
+
+        const total = confirmed.length + waiting.length;
+        const capacity = Number(TOTAL_SEATS) || 4;
+
+
+        // MAIN STATISTICS
+
+        document.getElementById("totalBookings").textContent = total;
+
+        document.getElementById("confirmedCount").textContent =
+            confirmed.length;
+
+        document.getElementById("waitingCount").textContent =
+            waiting.length;
+
+        document.getElementById("availableSeats").textContent =
+            Math.max(0, capacity - confirmed.length);
+
+        document.getElementById("capacity").textContent = capacity;
+
+
+        // ANALYTICS
+
+        document.getElementById("analyticsBookings").textContent = total;
+
+        document.getElementById("analyticsConfirmed").textContent =
+            confirmed.length;
+
+        document.getElementById("analyticsWaiting").textContent =
+            waiting.length;
+
+        document.getElementById("analyticsCancelled").textContent =
+            cancelled.length;
+
+
+        // SEAT OCCUPANCY
+
+        const occupancy = capacity > 0
+            ? Math.min(100, Math.round(
+                confirmed.length / capacity * 100
+            ))
+            : 0;
+
+        document.getElementById("occupancyBar").style.width =
+            occupancy + "%";
+
+        document.getElementById("occupancyText").textContent =
+            occupancy + "% Occupancy";
+
+        document.getElementById("seatSummary").textContent =
+            confirmed.length + " of " + capacity + " seats occupied.";
+
+
+        // PASSENGER DISTRIBUTION
+
+        const maxCount = Math.max(
+            confirmed.length,
+            waiting.length,
+            cancelled.length,
+            1
+        );
+
+        document.getElementById("confirmedBar").style.width =
+            confirmed.length / maxCount * 100 + "%";
+
+        document.getElementById("waitingBar").style.width =
+            waiting.length / maxCount * 100 + "%";
+
+        document.getElementById("cancelledBar").style.width =
+            cancelled.length / maxCount * 100 + "%";
+
+
+        // CANCELLATION INSIGHTS
+
+        document.getElementById("cancelTotal").textContent =
+            cancelled.length;
+
+        document.getElementById("confirmedCancelled").textContent =
+            cancelled.filter(p =>
+                String(p.type || "")
+                .toLowerCase()
+                .includes("confirmed")
+            ).length;
+
+        document.getElementById("waitingCancelled").textContent =
+            cancelled.filter(p =>
+                String(p.type || "")
+                .toLowerCase()
+                .includes("waiting")
+            ).length;
+
+
+        // UPDATE DASHBOARD COMPONENTS
+
+        searchAdminPassengers();
+        showBookingTrends();
+        renderAdminArray();
+        renderAdminQueue();
+
+    }
+
+    catch (error) {
+
+        console.error("Admin Dashboard Error:", error);
+
+        alert(
+            "Unable to load data from the C backend. Please try again."
+        );
+
+    }
+
+    finally {
+
+        if (button) {
+            button.disabled = false;
+            button.textContent = "🔄 Refresh Dashboard";
+        }
+
+    }
+
+}
+
+
+// PASSENGER SEARCH
+
+function searchAdminPassengers() {
+
+    const table = document.getElementById("adminPassengerTable");
+
+    const searchInput = document.getElementById("passengerSearch");
+
+    const search = (searchInput.value || "").toLowerCase();
+
+    const allPassengers = [
+
+        ...(confirmedPassengers || []).map(p => ({
+            ...p,
+            status: "Confirmed"
+        })),
+
+        ...(waitingQueue || []).map(p => ({
+            ...p,
+            status: "Waiting"
+        }))
+
+    ];
+
+    const filtered = allPassengers.filter(p =>
+
+        String(p.name || "").toLowerCase().includes(search) ||
+
+        String(p.pnr || "").toLowerCase().includes(search)
+
+    );
+
+
+    if (filtered.length === 0) {
+
+        table.innerHTML = `
+            <tr>
+                <td colspan="5" class="empty">
+                    No passengers found.
+                </td>
+            </tr>
+        `;
+
+        return;
+
+    }
+
+
+    table.innerHTML = filtered.map(p => `
+
+        <tr>
+
+            <td>${safeText(p.name)}</td>
+
+            <td>${safeText(p.pnr)}</td>
+
+            <td>${safeText(p.train || "RailSmart Express")}</td>
+
+            <td class="${p.status === "Confirmed" ? "confirmed" : "waiting"}">
+                ${p.status}
+            </td>
+
+            <td>${safeText(p.seatNumber || "-")}</td>
+
+        </tr>
+
+    `).join("");
+
+}
+
+
+// ARRAY VISUALIZER
+
+function renderAdminArray() {
+
+    const container = document.getElementById("arrayVisualizer");
+
+    if (!confirmedPassengers || confirmedPassengers.length === 0) {
+
+        container.innerHTML = "<p>No confirmed passengers.</p>";
+
+        return;
+
+    }
+
+    container.innerHTML = confirmedPassengers.map((p, index) => `
+
+        <div class="array-item">
+
+            <strong>Index ${index}</strong>
+
+            <p>${safeText(p.name)}</p>
+
+            <small>${safeText(p.pnr)}</small>
+
+            <br>
+
+            <small>Seat: ${safeText(p.seatNumber || "-")}</small>
+
+        </div>
+
+    `).join("");
+
+}
+
+
+// FIFO QUEUE VISUALIZER
+
+function renderAdminQueue() {
+
+    const container = document.getElementById("queueVisualizer");
+
+    if (!waitingQueue || waitingQueue.length === 0) {
+
+        container.innerHTML = "<p>No waiting passengers.</p>";
+
+        return;
+
+    }
+
+    container.innerHTML = waitingQueue.map((p, index) => `
+
+        <div class="queue-item">
+
+            <strong>
+                ${index === 0 ? "FRONT" : "QUEUE " + (index + 1)}
+            </strong>
+
+            <p>${safeText(p.name)}</p>
+
+            <small>${safeText(p.pnr)}</small>
+
+            <br>
+
+            <small>Waiting Position: ${index + 1}</small>
+
+        </div>
+
+    `).join("");
+
+}
+
+
+// SEVEN-DAY BOOKING TRENDS
+
+function showBookingTrends() {
+
+    const chart = document.getElementById("bookingTrend");
+
+    const message = document.getElementById("trendMessage");
+
+    const passengers = [
+
+        ...(confirmedPassengers || []),
+
+        ...(waitingQueue || [])
+
+    ];
+
+    const days = [];
+
+    for (let i = 6; i >= 0; i--) {
+
+        const date = new Date();
+
+        date.setHours(0, 0, 0, 0);
+
+        date.setDate(date.getDate() - i);
+
+        days.push({
+            date: date,
+            count: 0
+        });
+
+    }
+
+    let hasDate = false;
+
+    passengers.forEach(p => {
+
+        const rawDate = p.bookingDate || p.bookedAt || p.date;
+
+        if (!rawDate) return;
+
+        const date = new Date(rawDate);
+
+        if (isNaN(date.getTime())) return;
+
+        date.setHours(0, 0, 0, 0);
+
+        hasDate = true;
+
+        const day = days.find(d =>
+            d.date.getTime() === date.getTime()
+        );
+
+        if (day) day.count++;
+
+    });
+
+    const max = Math.max(...days.map(d => d.count), 1);
+
+    chart.innerHTML = days.map(d => {
+
+        const height = d.count === 0
+            ? 3
+            : Math.max(5, d.count / max * 100);
+
+        return `
+
+            <div class="trend-column">
+
+                <strong>${d.count}</strong>
+
+                <div
+                    class="trend-bar"
+                    style="height:${height}%">
+                </div>
+
+                <small>
+                    ${d.date.toLocaleDateString("en-IN", {
+                        day: "numeric",
+                        month: "short"
+                    })}
+                </small>
+
+            </div>
+
+        `;
+
+    }).join("");
+
+    message.textContent = hasDate
+        ? "Booking activity based on available booking dates."
+        : "Booking dates are not currently available from the C backend.";
+
+}
+
+
+// CANCELLATION HISTORY
+
+function showCancellationHistory() {
+
+    const table = document.getElementById("cancellationTable");
+
+    const history = cancellationHistory || [];
+
+    if (history.length === 0) {
+
+        table.innerHTML = `
+
+            <tr>
+
+                <td colspan="5" class="empty">
+                    No cancellation records available from the backend.
+                </td>
+
+            </tr>
+
+        `;
+
+        return;
+
+    }
+
+    table.innerHTML = history.slice().reverse().map(p => `
+
+        <tr>
+
+            <td>${safeText(p.name)}</td>
+
+            <td>${safeText(p.pnr)}</td>
+
+            <td>${safeText(p.train || "RailSmart Express")}</td>
+
+            <td>${safeText(p.seatNumber || "-")}</td>
+
+            <td>${safeText(p.cancelledAt || "Not available")}</td>
+
+        </tr>
+
+    `).join("");
+
 }
 
 
@@ -628,35 +1084,58 @@ function safeText(value) {
 function exportPassengersCSV() {
 
     const confirmed = confirmedPassengers || [];
+
     const waiting = waitingQueue || [];
 
     const passengers = [
-        ...confirmed.map(p => ({...p, status: "Confirmed"})),
-        ...waiting.map(p => ({...p, status: "Waiting"}))
+
+        ...confirmed.map(p => ({
+            ...p,
+            status: "Confirmed"
+        })),
+
+        ...waiting.map(p => ({
+            ...p,
+            status: "Waiting"
+        }))
+
     ];
 
     if (passengers.length === 0) {
+
         alert("No passenger records available!");
+
         return;
+
     }
 
     const container = document.getElementById("railsmartExport");
 
-    const rows = passengers.map((p, i) => `
+    const rows = passengers.map((p, index) => `
+
         <tr>
-            <td>${i + 1}</td>
+
+            <td>${index + 1}</td>
+
             <td>${safeText(p.name)}</td>
+
             <td>${safeText(p.age)}</td>
+
             <td>${safeText(p.pnr)}</td>
-            <td>${safeText(p.train)}</td>
-            <td class="${p.status === "Confirmed" ? "confirmed" : "waiting"}">
-                ${p.status}
-            </td>
+
+            <td>${safeText(p.train || "RailSmart Express")}</td>
+
+            <td>${p.status}</td>
+
             <td>${safeText(p.seatNumber || "-")}</td>
+
         </tr>
+
     `).join("");
 
+
     container.innerHTML = `
+
         <div class="section" style="border:2px solid #bfdbfe;">
 
             <h2>🚆 RailSmart Passenger Report</h2>
@@ -688,8 +1167,11 @@ function exportPassengersCSV() {
             </div>
 
             <div class="table-wrapper">
+
                 <table>
+
                     <thead>
+
                         <tr>
                             <th>No.</th>
                             <th>Name</th>
@@ -699,271 +1181,34 @@ function exportPassengersCSV() {
                             <th>Status</th>
                             <th>Seat</th>
                         </tr>
+
                     </thead>
 
-                    <tbody>${rows}</tbody>
+                    <tbody>
+                        ${rows}
+                    </tbody>
+
                 </table>
+
             </div>
 
-            <button onclick="window.print()">🖨️ Print Report</button>
+            <button onclick="window.print()">
+                🖨️ Print Report
+            </button>
 
-            <button class="dark-btn"
+            <button
+                class="dark-btn"
                 onclick="document.getElementById('railsmartExport').innerHTML=''">
                 Close Report
             </button>
 
         </div>
+
     `;
 
-    container.scrollIntoView({behavior: "smooth"});
-}
-
-
-// REFRESH DASHBOARD
-
-function refreshDashboard() {
-
-    const confirmed = confirmedPassengers || [];
-    const waiting = waitingQueue || [];
-    const cancelled = cancellationHistory || [];
-
-    const total = confirmed.length + waiting.length;
-
-    const capacity = Number(TOTAL_SEATS) || 100;
-
-    document.getElementById("totalBookings").textContent = total;
-    document.getElementById("confirmedCount").textContent = confirmed.length;
-    document.getElementById("waitingCount").textContent = waiting.length;
-
-    document.getElementById("availableSeats").textContent =
-        Math.max(0, capacity - confirmed.length);
-
-    document.getElementById("capacity").textContent = capacity;
-
-    document.getElementById("analyticsBookings").textContent = total;
-    document.getElementById("analyticsConfirmed").textContent = confirmed.length;
-    document.getElementById("analyticsWaiting").textContent = waiting.length;
-    document.getElementById("analyticsCancelled").textContent = cancelled.length;
-
-    // OCCUPANCY
-
-    const occupancy = capacity > 0
-        ? Math.min(100, Math.round(confirmed.length / capacity * 100))
-        : 0;
-
-    document.getElementById("occupancyBar").style.width = occupancy + "%";
-
-    document.getElementById("occupancyText").textContent =
-        occupancy + "% Occupancy";
-
-    document.getElementById("seatSummary").textContent =
-        confirmed.length + " of " + capacity + " seats occupied.";
-
-    // DISTRIBUTION
-
-    const maxCount = Math.max(
-        confirmed.length,
-        waiting.length,
-        cancelled.length,
-        1
-    );
-
-    document.getElementById("confirmedBar").style.width =
-        (confirmed.length / maxCount * 100) + "%";
-
-    document.getElementById("waitingBar").style.width =
-        (waiting.length / maxCount * 100) + "%";
-
-    document.getElementById("cancelledBar").style.width =
-        (cancelled.length / maxCount * 100) + "%";
-
-    // CANCELLATION INSIGHTS
-
-    const confirmedCancelled = cancelled.filter(p =>
-        String(p.type || "").toLowerCase().includes("confirmed")
-    ).length;
-
-    const waitingCancelled = cancelled.filter(p =>
-        String(p.type || "").toLowerCase().includes("waiting")
-    ).length;
-
-    document.getElementById("cancelTotal").textContent = cancelled.length;
-
-    document.getElementById("confirmedCancelled").textContent =
-        confirmedCancelled;
-
-    document.getElementById("waitingCancelled").textContent =
-        waitingCancelled;
-
-    searchAdminPassengers();
-
-    showBookingTrends();
-
-}
-
-
-// PASSENGER SEARCH
-
-function searchAdminPassengers() {
-
-    const table = document.getElementById("adminPassengerTable");
-
-    if (!table) return;
-
-    const search = (
-        document.getElementById("passengerSearch").value || ""
-    ).toLowerCase();
-
-    const allPassengers = [
-        ...(confirmedPassengers || []).map(p => ({
-            ...p,
-            status: "Confirmed"
-        })),
-
-        ...(waitingQueue || []).map(p => ({
-            ...p,
-            status: "Waiting"
-        }))
-    ];
-
-    const filtered = allPassengers.filter(p =>
-        String(p.name || "").toLowerCase().includes(search) ||
-        String(p.pnr || "").toLowerCase().includes(search)
-    );
-
-    if (filtered.length === 0) {
-        table.innerHTML = `
-            <tr>
-                <td colspan="5" class="empty">
-                    No passengers found.
-                </td>
-            </tr>
-        `;
-        return;
-    }
-
-    table.innerHTML = filtered.map(p => `
-        <tr>
-            <td>${safeText(p.name)}</td>
-            <td>${safeText(p.pnr)}</td>
-            <td>${safeText(p.train)}</td>
-            <td class="${p.status === "Confirmed" ? "confirmed" : "waiting"}">
-                ${p.status}
-            </td>
-            <td>${safeText(p.seatNumber || "-")}</td>
-        </tr>
-    `).join("");
-
-}
-
-
-// BOOKING TRENDS
-
-function showBookingTrends() {
-
-    const chart = document.getElementById("bookingTrend");
-    const message = document.getElementById("trendMessage");
-
-    const passengers = [
-        ...(confirmedPassengers || []),
-        ...(waitingQueue || [])
-    ];
-
-    const days = [];
-
-    for (let i = 6; i >= 0; i--) {
-        const date = new Date();
-        date.setHours(0, 0, 0, 0);
-        date.setDate(date.getDate() - i);
-
-        days.push({
-            date: date,
-            count: 0
-        });
-    }
-
-    let hasDate = false;
-
-    passengers.forEach(p => {
-
-        const rawDate = p.bookingDate || p.bookedAt || p.date;
-
-        if (!rawDate) return;
-
-        const date = new Date(rawDate);
-
-        if (isNaN(date.getTime())) return;
-
-        hasDate = true;
-
-        date.setHours(0, 0, 0, 0);
-
-        const day = days.find(d =>
-            d.date.getTime() === date.getTime()
-        );
-
-        if (day) day.count++;
-
+    container.scrollIntoView({
+        behavior: "smooth"
     });
-
-    const max = Math.max(...days.map(d => d.count), 1);
-
-    chart.innerHTML = days.map(d => {
-
-        const height = d.count === 0
-            ? 3
-            : Math.max(5, d.count / max * 100);
-
-        return `
-            <div class="trend-column">
-                <strong>${d.count}</strong>
-                <div class="trend-bar" style="height:${height}%"></div>
-                <small>${d.date.toLocaleDateString("en-IN", {
-                    day: "numeric",
-                    month: "short"
-                })}</small>
-            </div>
-        `;
-
-    }).join("");
-
-    message.textContent = hasDate
-        ? "Booking activity based on available booking dates."
-        : "Booking dates are not currently stored. Date tracking can be added to show real booking trends.";
-
-}
-
-
-// CANCELLATION HISTORY
-
-function showCancellationHistory() {
-
-    const table = document.getElementById("cancellationTable");
-
-    const history = cancellationHistory || [];
-
-    if (history.length === 0) {
-
-        table.innerHTML = `
-            <tr>
-                <td colspan="5" class="empty">
-                    No cancellation records found.
-                </td>
-            </tr>
-        `;
-
-        return;
-    }
-
-    table.innerHTML = history.slice().reverse().map(p => `
-        <tr>
-            <td>${safeText(p.name)}</td>
-            <td>${safeText(p.pnr)}</td>
-            <td>${safeText(p.train)}</td>
-            <td>${safeText(p.seatNumber || "-")}</td>
-            <td>${safeText(p.cancelledAt)}</td>
-        </tr>
-    `).join("");
 
 }
 
@@ -972,5 +1217,7 @@ function showCancellationHistory() {
 
 refreshDashboard();
 
-</script></body>
+</script>
+
+</body>
 </html>
