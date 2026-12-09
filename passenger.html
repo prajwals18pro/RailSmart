@@ -1,9 +1,11 @@
-<!DOCTYPE html><html lang="en">
+<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RailSmart | Passenger Dashboard</title>
 <link rel="stylesheet" href="style.css">
+
 <style>
 .dashboard {
     padding: 35px 6%;
@@ -16,6 +18,7 @@
     margin-bottom: 30px;
 }
 .welcome h1 { margin-bottom: 10px; }
+
 .dashboard-grid {
     display: grid;
     grid-template-columns: repeat(3,1fr);
@@ -27,7 +30,10 @@
     border-radius: 14px;
     box-shadow: 0 5px 20px #0000000b;
 }
-.dash-card h3 { color: #155eef; margin: 12px 0; }
+.dash-card h3 {
+    color: #155eef;
+    margin: 12px 0;
+}
 .dash-card button {
     background: #155eef;
     color: white;
@@ -35,6 +41,7 @@
     padding: 12px 18px;
     border-radius: 8px;
     margin-top: 12px;
+    cursor: pointer;
 }
 #pnrInput {
     padding: 13px;
@@ -54,52 +61,109 @@
     .dashboard-grid { grid-template-columns: 1fr; }
 }
 </style>
-</head><body><header class="navbar">
+</head>
+
+<body>
+
+<header class="navbar">
     <div class="logo">🚆 RailSmart</div>
     <nav>
         <a href="index.html">Home</a>
         <a href="passenger.html">Dashboard</a>
     </nav>
-</header><main class="dashboard"><section class="welcome">
+</header>
+
+<main class="dashboard">
+
+<section class="welcome">
     <h1>Welcome to RailSmart 👋</h1>
     <p>Your smart railway passenger dashboard.</p>
     <p>Manage bookings, check PNR and track your journey.</p>
-</section><section class="dashboard-grid"><div class="dash-card">
+</section>
+
+<section class="dashboard-grid">
+
+<div class="dash-card">
     <div>🎫</div>
     <h3>Book a Ticket</h3>
     <p>Reserve your railway seat easily.</p>
-    <button onclick="location.href='index.html#booking'">Book Now</button>
-</div><div class="dash-card">
+    <button onclick="location.href='index.html#booking'">
+        Book Now
+    </button>
+</div>
+
+<div class="dash-card">
     <div>🔍</div>
     <h3>Check PNR</h3>
     <p>Check your current reservation status.</p>
     <input id="pnrInput" placeholder="Enter your PNR">
     <button onclick="checkPNR()">Check Status</button>
-</div><div class="dash-card">
+</div>
+
+<div class="dash-card">
     <div>❌</div>
     <h3>Cancel Ticket</h3>
     <p>Cancel an existing reservation.</p>
     <button onclick="cancelBooking()">Cancel Ticket</button>
-</div><div class="dash-card">
+</div>
+
+<div class="dash-card">
     <div>🟢</div>
     <h3>Confirmed Seats</h3>
-    <h2 id="confirmedCount">0 / 100</h2>
+    <h2 id="confirmedCount">Loading...</h2>
     <p>Currently reserved seats.</p>
-</div><div class="dash-card">
+</div>
+
+<div class="dash-card">
     <div>🟡</div>
     <h3>Waiting List</h3>
-    <h2 id="waitingCount">0</h2>
+    <h2 id="waitingCount">Loading...</h2>
     <p>Passengers waiting for confirmation.</p>
-</div><div class="dash-card">
+</div>
+
+<div class="dash-card">
     <div>📋</div>
     <h3>My Bookings</h3>
     <p>View all current passenger reservations.</p>
     <button onclick="showBookings()">View Bookings</button>
-</div></section><div id="output">
+</div>
+
+</section>
+
+<div id="output">
     <h3>Passenger Information</h3>
     <p>Select an option above to get started.</p>
-</div></main><script src="script.js"></script><script>
-function updateDashboard() {
+</div>
+
+</main>
+
+<script src="script.js"></script>
+
+<script>
+
+// ==========================================
+// PASSENGER DASHBOARD
+// C BACKEND INTEGRATION
+// ==========================================
+
+async function updateDashboard() {
+
+    const output = document.getElementById("output");
+
+    const loaded = await loadData();
+
+    if (!loaded) {
+        document.getElementById("confirmedCount").innerText = "Unavailable";
+        document.getElementById("waitingCount").innerText = "Unavailable";
+
+        output.innerHTML = `
+            <h3>⚠️ Backend Connection Error</h3>
+            <p>Unable to retrieve booking information. Please try again.</p>
+        `;
+
+        return;
+    }
+
     document.getElementById("confirmedCount").innerText =
         confirmedPassengers.length + " / " + TOTAL_SEATS;
 
@@ -107,30 +171,44 @@ function updateDashboard() {
         waitingQueue.length;
 }
 
-function checkPNR() {
+// ==========================================
+// CHECK PNR
+// ==========================================
+
+async function checkPNR() {
 
     const pnr = document.getElementById("pnrInput").value.trim();
 
-    const passenger = searchPassenger(pnr);
-
     const output = document.getElementById("output");
 
-    if (!passenger) {
+    if (!pnr) {
+        output.innerHTML = "<h3>Please enter your PNR number.</h3>";
+        return;
+    }
+
+    output.innerHTML = "<p>Checking PNR...</p>";
+
+    try {
+
+        const passenger = await searchPassengerAPI(pnr);
+
+        renderDigitalTicket(passenger, "output");
+
+    } catch (error) {
 
         output.innerHTML = `
             <h3>❌ PNR Not Found</h3>
-            <p>Please check your PNR number.</p>
+            <p>${escapeHTML(error.message)}</p>
         `;
-
-        return;
-
     }
-
-    renderDigitalTicket(passenger, "output");
-
 }
 
-function cancelBooking() {
+// ==========================================
+// CANCEL BOOKING
+// ==========================================
+
+async function cancelBooking() {
+
     const pnr = document.getElementById("pnrInput").value.trim();
 
     if (!pnr) {
@@ -138,17 +216,42 @@ function cancelBooking() {
         return;
     }
 
-    const result = cancelTicket(pnr);
+    if (!confirm("Are you sure you want to cancel this ticket?")) {
+        return;
+    }
 
-    alert(result.message);
+    try {
 
-    updateDashboard();
+        const result = await cancelTicket(pnr);
+
+        alert(result.message);
+
+        await updateDashboard();
+
+    } catch (error) {
+
+        alert("Cancellation failed: " + error.message);
+    }
 }
 
-function showBookings() {
+// ==========================================
+// SHOW BOOKINGS
+// ==========================================
+
+async function showBookings() {
+
     const output = document.getElementById("output");
 
-    let html = "<h3>All Bookings</h3>";
+    output.innerHTML = "<p>Loading bookings...</p>";
+
+    const loaded = await loadData();
+
+    if (!loaded) {
+        output.innerHTML = "<h3>Unable to load bookings.</h3>";
+        return;
+    }
+
+    let html = "<h3>📋 All Bookings</h3>";
 
     const passengers = [
         ...confirmedPassengers,
@@ -160,11 +263,24 @@ function showBookings() {
     }
 
     passengers.forEach(p => {
+
         html += `
-            <div style="padding:12px;border-bottom:1px solid #ddd">
-                <b>${p.name}</b>
-                <p>PNR: ${p.pnr}</p>
-                <p>Status: ${p.status}</p>
+            <div style="padding:15px;border-bottom:1px solid #ddd">
+
+                <b>${escapeHTML(p.name)}</b>
+
+                <p>PNR: ${escapeHTML(p.pnr)}</p>
+
+                <p>Route: ${escapeHTML(p.from)} → ${escapeHTML(p.to)}</p>
+
+                <p>Status: <b>${escapeHTML(p.status)}</b></p>
+
+                ${
+                    p.seatNumber
+                    ? `<p>Seat: ${p.seatNumber}</p>`
+                    : `<p>Waiting Number: ${p.waitingNumber || "-"}</p>`
+                }
+
             </div>
         `;
     });
@@ -172,6 +288,13 @@ function showBookings() {
     output.innerHTML = html;
 }
 
+// ==========================================
+// INITIALIZE DASHBOARD
+// ==========================================
+
 updateDashboard();
-</script></body>
+
+</script>
+
+</body>
 </html>
